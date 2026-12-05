@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import ctypes
+from ctypes import wintypes
 import threading
 import urllib.error
 import urllib.parse
@@ -29,31 +31,26 @@ class WordwiseWidget:
         self.source = "English"
         self.busy = False
         self._drag_offset: tuple[int, int] | None = None
-        self._place_top_right()
+        self._place_at_taskbar_left()
         self._build_interface()
         self.input_field.focus_set()
 
-    def _place_top_right(self) -> None:
+    def _place_at_taskbar_left(self) -> None:
         width = round(self.root.winfo_fpixels("8c"))
-        height = round(self.root.winfo_fpixels("2c"))
-        screen_width = self.root.winfo_screenwidth()
-        self.root.geometry(f"{width}x{height}+{screen_width - width - 18}+18")
+        height = round(self.root.winfo_fpixels("1.27c"))
+        work_area = wintypes.RECT()
+        has_work_area = ctypes.windll.user32.SystemParametersInfoW(
+            0x0030, 0, ctypes.byref(work_area), 0,
+        )
+        if has_work_area:
+            left, bottom = work_area.left, work_area.bottom
+        else:
+            left, bottom = 0, self.root.winfo_screenheight()
+        self.root.geometry(f"{width}x{height}+{left + 12}+{bottom - height - 12}")
 
     def _build_interface(self) -> None:
         outer = tk.Frame(self.root, bg=BACKGROUND, highlightbackground=OUTLINE, highlightthickness=1)
         outer.pack(fill="both", expand=True)
-
-        titlebar = tk.Frame(outer, bg=BACKGROUND, height=16, padx=4, cursor="fleur")
-        titlebar.pack(fill="x")
-        titlebar.pack_propagate(False)
-        titlebar.bind("<ButtonPress-1>", self._start_drag)
-        titlebar.bind("<B1-Motion>", self._move_drag)
-        self.close_button = tk.Button(
-            titlebar, text="×", command=self.root.destroy, bg=BACKGROUND, fg=MUTED,
-            activebackground="#202020", activeforeground=WHITE, relief="flat",
-            borderwidth=0, font=("Segoe UI", 14), cursor="hand2", padx=3,
-        )
-        self.close_button.pack(side="right", anchor="center")
 
         content = tk.Frame(outer, bg=BACKGROUND, padx=7, pady=2)
         content.pack(fill="both", expand=True)
@@ -62,6 +59,8 @@ class WordwiseWidget:
 
         language_row = tk.Frame(controls, bg=BACKGROUND)
         language_row.pack(fill="x")
+        language_row.bind("<ButtonPress-1>", self._start_drag)
+        language_row.bind("<B1-Motion>", self._move_drag)
         language_row.grid_columnconfigure(0, weight=1)
         language_row.grid_columnconfigure(2, weight=1)
         self.input_language_label = tk.Label(
@@ -83,6 +82,12 @@ class WordwiseWidget:
             font=("Segoe UI", 7, "bold"), anchor="e",
         )
         self.output_language_label.grid(row=0, column=2, sticky="e")
+        self.close_button = tk.Button(
+            language_row, text="×", command=self.root.destroy, bg=BACKGROUND, fg=MUTED,
+            activebackground="#202020", activeforeground=WHITE, relief="flat",
+            borderwidth=0, font=("Segoe UI", 9), cursor="hand2", padx=1, pady=0,
+        )
+        self.close_button.grid(row=0, column=3, padx=(5, 0))
 
         field_row = tk.Frame(controls, bg=BACKGROUND)
         field_row.pack(fill="x", pady=(2, 0))
@@ -94,7 +99,7 @@ class WordwiseWidget:
             borderwidth=0, highlightbackground=OUTLINE, highlightthickness=1,
             font=("Segoe UI", 8),
         )
-        self.input_field.grid(row=0, column=0, sticky="ew", padx=(0, 3), ipady=3)
+        self.input_field.grid(row=0, column=0, sticky="ew", padx=(0, 3), ipady=1)
         self.input_field.bind("<Return>", self._on_enter)
         self.output_field = tk.Entry(
             field_row, bg=PANEL, fg="#666", disabledbackground=PANEL,
@@ -102,7 +107,7 @@ class WordwiseWidget:
             highlightbackground=OUTLINE, highlightthickness=1,
             font=("Nirmala UI", 8),
         )
-        self.output_field.grid(row=0, column=1, sticky="ew", padx=(3, 0), ipady=3)
+        self.output_field.grid(row=0, column=1, sticky="ew", padx=(3, 0), ipady=1)
         self._show_output("Translation", placeholder=True)
 
     def switch_languages(self) -> None:
