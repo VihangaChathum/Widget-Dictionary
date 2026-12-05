@@ -16,8 +16,8 @@ import tkinter as tk
 BACKGROUND = "#080808"
 PANEL = "#111111"
 FIELD = "#090909"
-WHITE = "#f4f4f4"
-MUTED = "#858585"
+WHITE = "#ffffff"
+MUTED = "#dedede"
 OUTLINE = "#292929"
 
 
@@ -104,8 +104,8 @@ class WordwiseWidget:
         self.input_field.grid(row=0, column=0, sticky="ew", padx=(0, 3), ipady=1)
         self.input_field.bind("<Return>", self._on_enter)
         self.output_field = tk.Entry(
-            field_row, bg=PANEL, fg="#666", disabledbackground=PANEL,
-            disabledforeground="#666", relief="flat", borderwidth=0,
+            field_row, bg=PANEL, fg=WHITE, disabledbackground=PANEL,
+            disabledforeground=WHITE, relief="flat", borderwidth=0,
             highlightbackground=OUTLINE, highlightthickness=1,
             font=("Nirmala UI", 8),
         )
@@ -140,8 +140,8 @@ class WordwiseWidget:
         self.output_field.insert(0, text)
         self.output_field.configure(
             state="disabled",
-            fg="#666" if placeholder else ("#b7b7b7" if error else WHITE),
-            disabledforeground="#666" if placeholder else ("#b7b7b7" if error else WHITE),
+            fg="#d6d6d6" if placeholder else WHITE,
+            disabledforeground="#d6d6d6" if placeholder else WHITE,
             font=("Segoe UI", 8) if placeholder or error else ("Nirmala UI", 8) if self.source == "English" else ("Segoe UI", 8),
         )
 
