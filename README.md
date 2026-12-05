@@ -2,7 +2,7 @@
 
 # Wordwise Dictionary Widget
 
-Wordwise is a small **native Python desktop app** built with Python's built-in Tkinter library. Its interface is 6 cm wide by 4 cm high, with one input field and one output field. It opens in the top-right corner and stays above other windows.
+Wordwise is a small **native Python desktop app** built with Python's built-in Tkinter library. Its interface is 8 cm wide by 2 cm high, with one input field and one output field arranged horizontally. It opens in the top-right corner and stays above other windows.
 
 ## Start on Windows
 

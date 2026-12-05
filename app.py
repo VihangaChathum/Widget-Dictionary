@@ -8,7 +8,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import tkinter as tk
-from tkinter import ttk
 
 
 BACKGROUND = "#080808"
@@ -35,8 +34,8 @@ class WordwiseWidget:
         self.input_field.focus_set()
 
     def _place_top_right(self) -> None:
-        width = round(self.root.winfo_fpixels("6c"))
-        height = round(self.root.winfo_fpixels("4c"))
+        width = round(self.root.winfo_fpixels("8c"))
+        height = round(self.root.winfo_fpixels("2c"))
         screen_width = self.root.winfo_screenwidth()
         self.root.geometry(f"{width}x{height}+{screen_width - width - 18}+18")
 
@@ -44,7 +43,7 @@ class WordwiseWidget:
         outer = tk.Frame(self.root, bg=BACKGROUND, highlightbackground=OUTLINE, highlightthickness=1)
         outer.pack(fill="both", expand=True)
 
-        titlebar = tk.Frame(outer, bg=BACKGROUND, height=19, padx=4, cursor="fleur")
+        titlebar = tk.Frame(outer, bg=BACKGROUND, height=16, padx=4, cursor="fleur")
         titlebar.pack(fill="x")
         titlebar.pack_propagate(False)
         titlebar.bind("<ButtonPress-1>", self._start_drag)
@@ -56,45 +55,55 @@ class WordwiseWidget:
         )
         self.close_button.pack(side="right", anchor="center")
 
-        content = tk.Frame(outer, bg=BACKGROUND, padx=8, pady=2)
+        content = tk.Frame(outer, bg=BACKGROUND, padx=7, pady=2)
         content.pack(fill="both", expand=True)
+        controls = tk.Frame(content, bg=BACKGROUND)
+        controls.pack(expand=True, fill="x")
 
+        language_row = tk.Frame(controls, bg=BACKGROUND)
+        language_row.pack(fill="x")
+        language_row.grid_columnconfigure(0, weight=1)
+        language_row.grid_columnconfigure(2, weight=1)
         self.input_language_label = tk.Label(
-            content, text="INPUT · ENGLISH", bg=BACKGROUND, fg=MUTED,
+            language_row, text="INPUT · ENGLISH", bg=BACKGROUND, fg=MUTED,
             font=("Segoe UI", 7, "bold"), anchor="w",
         )
-        self.input_language_label.pack(side="top", fill="x", pady=(0, 2))
+        self.input_language_label.grid(row=0, column=0, sticky="w")
 
         self.switch_button = tk.Button(
-            content, text="⇄", command=self.switch_languages,
+            language_row, text="⇄", command=self.switch_languages,
             bg=PANEL, fg=WHITE, activebackground="#242424", activeforeground=WHITE,
             relief="flat", borderwidth=0, font=("Segoe UI Symbol", 9),
-            cursor="hand2", padx=5, pady=0,
+            cursor="hand2", padx=4, pady=0,
         )
-        self.switch_button.place(relx=1.0, y=-3, anchor="ne")
-
-        self.input_field = tk.Entry(
-            content, bg=FIELD, fg=WHITE,
-            insertbackground=WHITE, selectbackground="#444", relief="flat",
-            borderwidth=0, highlightbackground=OUTLINE, highlightthickness=1,
-            font=("Segoe UI", 9),
-        )
-        self.input_field.pack(fill="x", ipady=5, padx=1)
-        self.input_field.bind("<Return>", self._on_enter)
+        self.switch_button.grid(row=0, column=1, padx=5)
 
         self.output_language_label = tk.Label(
-            content, text="OUTPUT · SINHALA", bg=BACKGROUND, fg=MUTED,
-            font=("Segoe UI", 7, "bold"), anchor="w",
+            language_row, text="OUTPUT · SINHALA", bg=BACKGROUND, fg=MUTED,
+            font=("Segoe UI", 7, "bold"), anchor="e",
         )
-        self.output_language_label.pack(side="top", fill="x", pady=(4, 2))
+        self.output_language_label.grid(row=0, column=2, sticky="e")
 
-        self.output_field = tk.Text(
-            content, height=2, wrap="word", bg=PANEL, fg="#666",
-            relief="flat", borderwidth=0, highlightbackground=OUTLINE,
-            highlightthickness=1, font=("Nirmala UI", 9), padx=6, pady=4,
+        field_row = tk.Frame(controls, bg=BACKGROUND)
+        field_row.pack(fill="x", pady=(2, 0))
+        field_row.grid_columnconfigure(0, weight=1, uniform="fields")
+        field_row.grid_columnconfigure(1, weight=1, uniform="fields")
+        self.input_field = tk.Entry(
+            field_row, bg=FIELD, fg=WHITE,
+            insertbackground=WHITE, selectbackground="#444", relief="flat",
+            borderwidth=0, highlightbackground=OUTLINE, highlightthickness=1,
+            font=("Segoe UI", 8),
         )
-        self.output_field.pack(fill="both", expand=True)
-        self._show_output("Translation appears here.", placeholder=True)
+        self.input_field.grid(row=0, column=0, sticky="ew", padx=(0, 3), ipady=3)
+        self.input_field.bind("<Return>", self._on_enter)
+        self.output_field = tk.Entry(
+            field_row, bg=PANEL, fg="#666", disabledbackground=PANEL,
+            disabledforeground="#666", relief="flat", borderwidth=0,
+            highlightbackground=OUTLINE, highlightthickness=1,
+            font=("Nirmala UI", 8),
+        )
+        self.output_field.grid(row=0, column=1, sticky="ew", padx=(3, 0), ipady=3)
+        self._show_output("Translation", placeholder=True)
 
     def switch_languages(self) -> None:
         if self.busy:
@@ -103,7 +112,7 @@ class WordwiseWidget:
         target = "Sinhala" if self.source == "English" else "English"
         self.input_language_label.configure(text=f"INPUT · {self.source.upper()}")
         self.output_language_label.configure(text=f"OUTPUT · {target.upper()}")
-        self._show_output("Translation appears here.", placeholder=True)
+        self._show_output("Translation", placeholder=True)
 
     def _start_drag(self, event: tk.Event) -> None:
         self._drag_offset = (event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y())
@@ -120,18 +129,19 @@ class WordwiseWidget:
 
     def _show_output(self, text: str, *, placeholder: bool = False, error: bool = False) -> None:
         self.output_field.configure(state="normal")
-        self.output_field.delete("1.0", "end")
-        self.output_field.insert("1.0", text)
+        self.output_field.delete(0, "end")
+        self.output_field.insert(0, text)
         self.output_field.configure(
             state="disabled",
             fg="#666" if placeholder else ("#b7b7b7" if error else WHITE),
-            font=("Segoe UI", 9) if placeholder or error else ("Nirmala UI", 10),
+            disabledforeground="#666" if placeholder else ("#b7b7b7" if error else WHITE),
+            font=("Segoe UI", 8) if placeholder or error else ("Nirmala UI", 8) if self.source == "English" else ("Segoe UI", 8),
         )
 
     def translate(self) -> None:
         phrase = self.input_field.get().strip()
         if not phrase:
-            self._show_output("Type a word above, then press Enter.", error=True)
+            self._show_output("Type a word", error=True)
             self.input_field.focus_set()
             return
         if self.busy:
@@ -139,7 +149,7 @@ class WordwiseWidget:
         self.busy = True
         self.input_field.configure(state="disabled")
         self.switch_button.configure(state="disabled")
-        self._show_output("Translating…", placeholder=True)
+        self._show_output("Working…", placeholder=True)
         source_code = "en" if self.source == "English" else "si"
         target = "si" if source_code == "en" else "en"
         threading.Thread(
