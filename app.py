@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import ctypes
 from ctypes import wintypes
+import html
 import threading
 import urllib.error
 import urllib.parse
@@ -46,7 +47,8 @@ class WordwiseWidget:
             left, bottom = work_area.left, work_area.bottom
         else:
             left, bottom = 0, self.root.winfo_screenheight()
-        self.root.geometry(f"{width}x{height}+{left + 12}+{bottom - height - 12}")
+        # Place the window directly over the bottom-left taskbar corner.
+        self.root.geometry(f"{width}x{height}+0+{bottom}")
 
     def _build_interface(self) -> None:
         outer = tk.Frame(self.root, bg=BACKGROUND, highlightbackground=OUTLINE, highlightthickness=1)
@@ -164,16 +166,16 @@ class WordwiseWidget:
         ).start()
 
     def _request_translation(self, phrase: str, source: str, target: str) -> None:
-        query = urllib.parse.urlencode({"q": phrase, "langpair": f"{source}|{target}"})
-        request = urllib.request.Request(
-            f"https://api.mymemory.translated.net/get?{query}",
-            headers={"Accept": "application/json", "User-Agent": "WordwiseDictionary/1.0"},
-        )
         try:
-            with urllib.request.urlopen(request, timeout=15) as response:
-                data = json.loads(response.read().decode("utf-8"))
-            translated = data.get("responseData", {}).get("translatedText", "").strip()
-            if not translated:
+            translated = self._translate_online(phrase, source, target)
+            if source == "en" and not self._contains_sinhala(translated):
+                if len(phrase.split()) != 1:
+                    raise ValueError("No Sinhala meaning found. Try a single word or check the spelling.")
+                definition = self._get_english_definition(phrase)
+                translated = self._translate_online(definition, "en", "si")
+            if source == "en" and not self._contains_sinhala(translated):
+                raise ValueError("No Sinhala meaning found for this word. Try another word.")
+            if not translated or translated.casefold() == phrase.casefold():
                 raise ValueError("No translation found. Try another word or check the spelling.")
             self.root.after(0, self._translation_succeeded, translated)
         except urllib.error.URLError:
@@ -185,6 +187,42 @@ class WordwiseWidget:
         except Exception:
             self.root.after(0, self._translation_failed,
                             "Translation unavailable. Please try again.")
+
+    @staticmethod
+    def _contains_sinhala(text: str) -> bool:
+        has_sinhala = any("\u0d80" <= character <= "\u0dff" for character in text)
+        has_tamil = any("\u0b80" <= character <= "\u0bff" for character in text)
+        return has_sinhala and not has_tamil
+
+    @staticmethod
+    def _translate_online(text: str, source: str, target: str) -> str:
+        query = urllib.parse.urlencode({"q": text, "langpair": f"{source}|{target}", "mt": "1"})
+        request = urllib.request.Request(
+            f"https://api.mymemory.translated.net/get?{query}",
+            headers={"Accept": "application/json", "User-Agent": "WordwiseDictionary/1.0"},
+        )
+        with urllib.request.urlopen(request, timeout=15) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        return html.unescape(data.get("responseData", {}).get("translatedText", "").strip())
+
+    @staticmethod
+    def _get_english_definition(word: str) -> str:
+        url = "https://api.dictionaryapi.dev/api/v2/entries/en/" + urllib.parse.quote(word)
+        request = urllib.request.Request(url, headers={"Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=12) as response:
+                entries = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                raise ValueError("No Sinhala meaning found for this word. Try another word.") from error
+            raise
+        for entry in entries if isinstance(entries, list) else []:
+            for meaning in entry.get("meanings", []):
+                for item in meaning.get("definitions", []):
+                    definition = item.get("definition", "").strip()
+                    if definition:
+                        return definition
+        raise ValueError("No Sinhala meaning found for this word. Try another word.")
 
     def _translation_succeeded(self, translated: str) -> None:
         self._show_output(translated)
