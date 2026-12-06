@@ -6,6 +6,8 @@ import json
 import ctypes
 from ctypes import wintypes
 import html
+import os
+import re
 import threading
 import urllib.error
 import urllib.parse
@@ -22,6 +24,10 @@ OUTLINE = "#292929"
 
 
 class WordwiseWidget:
+    _english_sinhala: dict[str, list[str]] | None = None
+    _dictionary_lock = threading.Lock()
+    _verified_sinhala = {"hypothesis": "උපකල්පනය"}
+
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Wordwise")
@@ -167,6 +173,11 @@ class WordwiseWidget:
 
     def _request_translation(self, phrase: str, source: str, target: str) -> None:
         try:
+            if source == "en":
+                local_meaning = self._lookup_local_english_word(phrase)
+                if local_meaning:
+                    self.root.after(0, self._translation_succeeded, local_meaning)
+                    return
             translated = self._translate_online(phrase, source, target)
             if source == "en" and not self._contains_sinhala(translated):
                 if len(phrase.split()) != 1:
@@ -188,11 +199,45 @@ class WordwiseWidget:
             self.root.after(0, self._translation_failed,
                             "Translation unavailable. Please try again.")
 
+    @classmethod
+    def _lookup_local_english_word(cls, phrase: str) -> str | None:
+        word = phrase.strip().lower()
+        if not re.fullmatch(r"[a-z][a-z'-]*", word):
+            return None
+        if word in cls._verified_sinhala:
+            return cls._verified_sinhala[word]
+        if cls._english_sinhala is None:
+            with cls._dictionary_lock:
+                if cls._english_sinhala is None:
+                    path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                        "english_sinhala_dictionary.json")
+                    try:
+                        with open(path, "r", encoding="utf-8") as dictionary_file:
+                            entries = json.load(dictionary_file)
+                        cls._english_sinhala = {
+                            entry["word"].lower(): entry.get("definitions", [])
+                            for entry in entries if entry.get("word")
+                        }
+                    except (OSError, json.JSONDecodeError, TypeError):
+                        cls._english_sinhala = {}
+        definitions = cls._english_sinhala.get(word, [])
+        if not definitions:
+            return None
+        meaning = re.sub(
+            r"\\u([0-9a-fA-F]{4})",
+            lambda match: chr(int(match.group(1), 16)),
+            definitions[0],
+        ).strip()
+        if not cls._contains_sinhala(meaning) or any("a" <= c.lower() <= "z" for c in meaning):
+            return None
+        return meaning
+
     @staticmethod
     def _contains_sinhala(text: str) -> bool:
         has_sinhala = any("\u0d80" <= character <= "\u0dff" for character in text)
         has_tamil = any("\u0b80" <= character <= "\u0bff" for character in text)
-        return has_sinhala and not has_tamil
+        has_latin = any("a" <= character.lower() <= "z" for character in text)
+        return has_sinhala and not has_tamil and not has_latin
 
     @staticmethod
     def _translate_online(text: str, source: str, target: str) -> str:

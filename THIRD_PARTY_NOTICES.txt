@@ -1,0 +1,5 @@
+Open Sinhala Database (English–Sinhala word data)
+Source: https://github.com/ipmanlk/OSDB
+Project and source repository: https://github.com/ipmanlk/OSDB-Project
+The bundled English–Sinhala data is from db/en2sn.json and is distributed under the MIT License.
+See OSDB-LICENSE.txt for the license text.

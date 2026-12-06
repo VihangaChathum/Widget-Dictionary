@@ -12,6 +12,12 @@ Double-click `start_widget.bat`, or open PowerShell in this folder and run:
 python app.py
 ```
 
-Python 3 with Tkinter is required. Tkinter and the networking libraries used by this app come with standard Windows Python installations; no `pip install` is needed. Translation requires an internet connection. If a single English word has no Sinhala-script translation, Wordwise looks up a short English definition and translates that meaning instead of showing the English word again. English-to-Sinhala results containing Tamil characters are rejected.
+Python 3 with Tkinter is required. Tkinter and the networking libraries used by this app come with standard Windows Python installations; no `pip install` is needed.
 
-Type English or Sinhala in the input field and press Enter to translate. Click ⇄ to switch between English → Sinhala and Sinhala → English. Drag the top edge to move the widget. The × button exits the app.
+## Dictionary coverage
+
+Single English words are checked first against the bundled Open Sinhala Database, which contains about 49,000 English entries and works offline. The verified correction `hypothesis` → `උපකල්පනය` is included. Phrases and words missing from the local database use free online translation and dictionary services, so those lookups need an internet connection. No API key is required. English-to-Sinhala output containing Tamil or Latin characters is rejected.
+
+Dataset attribution and the MIT license are included in `THIRD_PARTY_NOTICES.txt` and `OSDB-LICENSE.txt`.
+
+Type English or Sinhala in the input field and press Enter. Click ⇄ to switch between English → Sinhala and Sinhala → English. Drag the top edge to move the widget. The × button exits the app.
